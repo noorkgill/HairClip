@@ -1,4 +1,4 @@
-# HairClip 🎀
+# HairClip 
 
 A wearable hair clip display built on the LilyGO T-Display (ESP32, 1.14" ST7789V screen). Change the text, colors and emojis live from your phone over Bluetooth Low Energy using the free nRF Connect app. No custom app needed.
 
