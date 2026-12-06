@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>HairClip</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/italianno/index.css">
+<style>
+  :root { --bg:#fff4f8; --ink:#3b2a33; --muted:#9b8090; --accent:#ff7eb6; --card:#ffffff; --line:#f3dbe6; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0 auto; max-width:480px; padding:20px 16px 48px; background:var(--bg); color:var(--ink);
+         font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
+  header { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+  h1 { font-size:22px; margin:0; letter-spacing:-.3px; }
+  .status { display:flex; align-items:center; gap:6px; font-size:13px; color:var(--muted); }
+  .dot { width:8px; height:8px; border-radius:50%; background:#cfc3c9; }
+  .status.on .dot { background:#3ccf7a; }
+
+  .screen { position:relative; aspect-ratio:240/135; border:7px solid #1d1d1f; border-radius:14px; overflow:hidden;
+            display:flex; align-items:center; justify-content:center; margin-bottom:18px;
+            box-shadow:0 8px 24px rgba(80,30,55,.15); transition:background .2s; }
+  .track { white-space:pre; font-family:"Italianno", cursive; font-size:clamp(42px, 15vw, 66px); line-height:1; padding:0 8px; }
+  .track.scroll { position:absolute; left:0; padding-left:100%; animation:marquee var(--dur, 6s) linear infinite; }
+  @keyframes marquee { to { transform:translateX(-100%); } }
+
+  label { display:block; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.6px; color:var(--muted); margin:0 0 8px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px; margin-bottom:14px; }
+  .row { display:flex; gap:8px; align-items:center; }
+  input[type=text] { flex:1; width:100%; font-size:17px; padding:12px 14px; border:1px solid var(--line); border-radius:12px;
+                     background:#fffafc; color:var(--ink); outline:none; }
+  input[type=text]:focus { border-color:var(--accent); }
+  .count { font-size:12px; color:var(--muted); margin-top:6px; text-align:right; }
+  .count.over { color:#e0245e; font-weight:600; }
+
+  .emojis { display:flex; flex-wrap:wrap; gap:6px; }
+  .emojis button { font-size:22px; width:42px; height:42px; border:1px solid var(--line); border-radius:12px; background:#fffafc; cursor:pointer; }
+  .emojis button:active { transform:scale(.92); }
+
+  .modes { display:grid; grid-template-columns:repeat(5, 1fr); gap:8px; }
+  .mode { border:2px solid transparent; border-radius:12px; height:48px; cursor:pointer; display:flex; align-items:center;
+          justify-content:center; font-family:"Italianno", cursive; font-size:26px; box-shadow:inset 0 0 0 1px rgba(0,0,0,.08); }
+  .mode.sel { border-color:var(--accent); box-shadow:0 0 0 3px rgba(255,126,182,.3); }
+  .modename { font-size:12px; color:var(--muted); margin-top:8px; }
+
+  .btn { width:100%; font-size:17px; font-weight:600; padding:14px; border:none; border-radius:14px; cursor:pointer; }
+  .primary { background:var(--accent); color:#fff; }
+  .primary:disabled { opacity:.45; }
+  .ghost { background:transparent; color:var(--ink); border:1px solid var(--line); }
+  .toggle { display:flex; justify-content:space-between; align-items:center; font-size:15px; }
+  .toggle input { width:44px; height:26px; accent-color:var(--accent); }
+  .notice { background:#fff0c7; border:1px solid #f2d98a; border-radius:12px; padding:12px; font-size:14px; line-height:1.4; margin-bottom:14px; display:none; }
+  .stack > * + * { margin-top:10px; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>HairClip 🎀</h1>
+    <div class="status" id="status"><span class="dot"></span><span id="statusText">Not connected</span></div>
+  </header>
+
+  <div class="notice" id="notice">
+    This browser can't use Bluetooth. On iPhone, open this page in the free <b>Bluefy</b> app. On Android, use <b>Chrome</b>.
+  </div>
+
+  <div class="screen" id="screen"><div class="track" id="track"></div></div>
+
+  <div class="card">
+    <label for="text">Text</label>
+    <div class="row">
+      <input type="text" id="text" placeholder="type something cute…" autocomplete="off" enterkeyhint="send">
+    </div>
+    <div class="count" id="count"></div>
+  </div>
+
+  <div class="card">
+    <label>Emojis</label>
+    <div class="emojis" id="emojis"></div>
+  </div>
+
+  <div class="card">
+    <label>Style</label>
+    <div class="modes" id="modes"></div>
+    <div class="modename" id="modeName"></div>
+  </div>
+
+  <div class="card toggle">
+    <span>Live update while typing</span>
+    <input type="checkbox" id="live">
+  </div>
+
+  <div class="stack">
+    <button class="btn primary" id="send" disabled>Send to clip</button>
+    <button class="btn ghost" id="connect">Connect</button>
+  </div>
+
+<script>
+  // Must match the firmware.
+  const SERVICE = "443f8200-5594-4ccd-9965-99b9aa52e411";
+  const CHAR    = "443f8201-5594-4ccd-9965-99b9aa52e411";
+  const MAX_BYTES = 200;
+
+  // [name, background, text color or null = auto (same contrast rule as the firmware)]
+  const MODES = [
+    ["dark", "#000000", "#ffffff"], ["pinkfont", "#000000", "#ffc8e1"], ["yellowfont", "#000000", "#ffe500"],
+    ["pink", "#ffa6cc", null], ["blue", "#8bc9f1", null], ["green", "#b5db8f", null], ["purple", "#cda9ed", null],
+    ["yellow", "#ffd77c", null], ["orange", "#ffbc85", null], ["white", "#ffffff", null],
+  ];
+
+  // Shortcodes the firmware understands, in the firmware's matching order.
+  const CODES = [
+    ["<3", "🖤"], [":heart eyes:", "😻"], [":pray:", "🙏"], [":celebrate:", "🎉"], [":heartface:", "🥰"],
+    ["*fir*", "🔥"], ["b)", "😎"], ["*pout*", "🥺"], ["*star*", "⭐"], [":bot:", "🤖"], ["*bigeyes*", "🫪"],
+    [":tired:", "🥱"], [":drained:", "🫩"], [":happycat:", "😺"], [":hearthand:", "🫶"],
+  ];
+
+  const $ = id => document.getElementById(id);
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  let mode = "dark", device = null, chr = null, liveTimer = null;
+
+  function colors(name) {
+    const [, bg, fg] = MODES.find(m => m[0] === name) || MODES[0];
+    if (fg) return { bg, fg };
+    const n = parseInt(bg.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+    return { bg, fg: (299 * r + 587 * g + 114 * b) >= 128000 ? "#000000" : "#ffffff" };
+  }
+
+  // Show shortcodes as emojis in the preview, like the clip does.
+  function display(s) {
+    let out = "", i = 0;
+    const lower = s.toLowerCase();
+    outer: while (i < s.length) {
+      for (const [code, emoji] of CODES) {
+        if (lower.startsWith(code, i)) { out += emoji; i += code.length; continue outer; }
+      }
+      const cp = s.codePointAt(i);
+      out += String.fromCodePoint(cp);
+      i += cp > 0xffff ? 2 : 1;
+    }
+    return out;
+  }
+
+  function message() {
+    const t = $("text").value.trim();
+    return t ? `${mode} ${t}` : mode;
+  }
+
+  function render() {
+    const { bg, fg } = colors(mode);
+    const screen = $("screen"), track = $("track");
+    screen.style.background = bg;
+    track.style.color = fg;
+    track.textContent = display($("text").value.trim()) || " ";
+    track.classList.remove("scroll");
+    requestAnimationFrame(() => {
+      if (track.scrollWidth > screen.clientWidth) {
+        track.style.setProperty("--dur", Math.max(4, track.scrollWidth / 60) + "s");
+        track.classList.add("scroll");
+      }
+    });
+    document.querySelectorAll(".mode").forEach(el => el.classList.toggle("sel", el.dataset.mode === mode));
+    $("modeName").textContent = mode;
+    const bytes = enc.encode(message()).length;
+    $("count").textContent = `${bytes} / ${MAX_BYTES}`;
+    $("count").classList.toggle("over", bytes > MAX_BYTES);
+    $("send").disabled = !chr || bytes > MAX_BYTES;
+  }
+
+  function setStatus(text, connected) {
+    $("statusText").textContent = text;
+    $("status").classList.toggle("on", !!connected);
+    $("connect").textContent = connected ? "Disconnect" : (device ? "Reconnect" : "Connect");
+  }
+
+  // One write at a time; if several pile up, only the newest is sent.
+  let writing = false, pending = null;
+  async function write(msg) {
+    pending = msg;
+    if (writing || !chr) return;
+    writing = true;
+    while (pending !== null && chr) {
+      const m = pending; pending = null;
+      try {
+        const data = enc.encode(m);
+        if (chr.writeValueWithResponse) await chr.writeValueWithResponse(data);
+        else await chr.writeValue(data);
+        setStatus("Sent ✓", true);
+      } catch (e) {
+        setStatus("Send failed, try again", !!chr);
+        break;
+      }
+    }
+    writing = false;
+  }
+
+  function send() {
+    const msg = message();
+    if (enc.encode(msg).length > MAX_BYTES) return;
+    write(msg);
+  }
+
+  async function attach() {
+    setStatus("Connecting…", false);
+    const server = await device.gatt.connect();
+    const service = await server.getPrimaryService(SERVICE);
+    chr = await service.getCharacteristic(CHAR);
+    setStatus("Connected", true);
+    // Load what the clip is showing right now ("mode text").
+    try {
+      const state = dec.decode(await chr.readValue());
+      const sp = state.indexOf(" ");
+      const name = sp < 0 ? state : state.slice(0, sp);
+      if (MODES.some(m => m[0] === name)) mode = name;
+      if (sp >= 0) $("text").value = state.slice(sp + 1);
+    } catch (e) { /* reading is optional */ }
+    render();
+  }
+
+  async function connect() {
+    if (chr && device) { device.gatt.disconnect(); return; }
+    try {
+      if (!device) {
+        device = await navigator.bluetooth.requestDevice({
+          filters: [{ services: [SERVICE] }, { name: "HairClip" }],
+          optionalServices: [SERVICE],
+        });
+        device.addEventListener("gattserverdisconnected", () => {
+          chr = null; setStatus("Disconnected", false); render();
+        });
+      }
+      await attach();
+    } catch (e) {
+      chr = null;
+      setStatus(e && e.name === "NotFoundError" ? "Not connected" : "Couldn't connect", false);
+      render();
+    }
+  }
+
+  // Build the UI.
+  MODES.forEach(([name]) => {
+    const { bg, fg } = colors(name);
+    const b = document.createElement("button");
+    b.className = "mode"; b.dataset.mode = name; b.title = name;
+    b.style.background = bg; b.style.color = fg; b.textContent = "Aa";
+    b.onclick = () => { mode = name; render(); send(); };
+    $("modes").appendChild(b);
+  });
+  CODES.forEach(([code, emoji]) => {
+    const b = document.createElement("button");
+    b.textContent = emoji; b.title = code;
+    b.onclick = () => {
+      const input = $("text"), s = input.selectionStart ?? input.value.length, e = input.selectionEnd ?? s;
+      const before = input.value.slice(0, s), after = input.value.slice(e);
+      const pad = before && !before.endsWith(" ") ? " " : "";
+      input.value = before + pad + code + " " + after.replace(/^ /, "");
+      const pos = (before + pad + code + " ").length;
+      input.setSelectionRange(pos, pos);
+      onInput();
+    };
+    $("emojis").appendChild(b);
+  });
+
+  function onInput() {
+    render();
+    if ($("live").checked && chr) {
+      clearTimeout(liveTimer);
+      liveTimer = setTimeout(send, 400);
+    }
+  }
+
+  $("text").addEventListener("input", onInput);
+  $("text").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); send(); $("text").blur(); } });
+  $("send").onclick = send;
+  $("connect").onclick = connect;
+
+  if (!navigator.bluetooth) { $("notice").style.display = "block"; $("connect").disabled = true; }
+  $("text").value = "i love being a woman <3";
+  mode = "pinkfont";
+  render();
+  document.fonts && document.fonts.ready.then(render);
+</script>
+</body>
+</html>
