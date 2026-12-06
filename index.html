@@ -7,7 +7,7 @@
 <title>HairClip</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/italianno/index.css">
 <style>
-  :root { --bg:#fff4f8; --ink:#3b2a33; --muted:#9b8090; --accent:#ff7eb6; --card:#ffffff; --line:#f3dbe6; }
+  :root { --bg:#f1f8fd; --ink:#22323c; --muted:#7c909c; --accent:#8bc9f1; --accent-ink:#183549; --card:#ffffff; --line:#d5e8f4; --soft:#f8fcff; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   body { margin:0 auto; max-width:480px; padding:20px 16px 48px; background:var(--bg); color:var(--ink);
          font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
@@ -19,7 +19,7 @@
 
   .screen { position:relative; aspect-ratio:240/135; border:7px solid #1d1d1f; border-radius:14px; overflow:hidden;
             display:flex; align-items:center; justify-content:center; margin-bottom:18px;
-            box-shadow:0 8px 24px rgba(80,30,55,.15); transition:background .2s; }
+            box-shadow:0 8px 24px rgba(30,70,100,.15); transition:background .2s; }
   .track { white-space:pre; font-family:"Italianno", cursive; font-size:clamp(42px, 15vw, 66px); line-height:1; padding:0 8px; }
   .track.scroll { position:absolute; left:0; padding-left:100%; animation:marquee var(--dur, 6s) linear infinite; }
   @keyframes marquee { to { transform:translateX(-100%); } }
@@ -28,23 +28,23 @@
   .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px; margin-bottom:14px; }
   .row { display:flex; gap:8px; align-items:center; }
   input[type=text] { flex:1; width:100%; font-size:17px; padding:12px 14px; border:1px solid var(--line); border-radius:12px;
-                     background:#fffafc; color:var(--ink); outline:none; }
+                     background:var(--soft); color:var(--ink); outline:none; }
   input[type=text]:focus { border-color:var(--accent); }
   .count { font-size:12px; color:var(--muted); margin-top:6px; text-align:right; }
   .count.over { color:#e0245e; font-weight:600; }
 
   .emojis { display:flex; flex-wrap:wrap; gap:6px; }
-  .emojis button { font-size:22px; width:42px; height:42px; border:1px solid var(--line); border-radius:12px; background:#fffafc; cursor:pointer; }
+  .emojis button { font-size:22px; width:42px; height:42px; border:1px solid var(--line); border-radius:12px; background:var(--soft); cursor:pointer; }
   .emojis button:active { transform:scale(.92); }
 
   .modes { display:grid; grid-template-columns:repeat(5, 1fr); gap:8px; }
   .mode { border:2px solid transparent; border-radius:12px; height:48px; cursor:pointer; display:flex; align-items:center;
           justify-content:center; font-family:"Italianno", cursive; font-size:26px; box-shadow:inset 0 0 0 1px rgba(0,0,0,.08); }
-  .mode.sel { border-color:var(--accent); box-shadow:0 0 0 3px rgba(255,126,182,.3); }
+  .mode.sel { border-color:var(--accent); box-shadow:0 0 0 3px rgba(139,201,241,.45); }
   .modename { font-size:12px; color:var(--muted); margin-top:8px; }
 
   .btn { width:100%; font-size:17px; font-weight:600; padding:14px; border:none; border-radius:14px; cursor:pointer; }
-  .primary { background:var(--accent); color:#fff; }
+  .primary { background:var(--accent); color:var(--accent-ink); }
   .primary:disabled { opacity:.45; }
   .ghost { background:transparent; color:var(--ink); border:1px solid var(--line); }
   .toggle { display:flex; justify-content:space-between; align-items:center; font-size:15px; }
@@ -55,7 +55,7 @@
 </head>
 <body>
   <header>
-    <h1>HairClip 🎀</h1>
+    <h1>HairClip</h1>
     <div class="status" id="status"><span class="dot"></span><span id="statusText">Not connected</span></div>
   </header>
 
@@ -116,7 +116,7 @@
 
   const $ = id => document.getElementById(id);
   const enc = new TextEncoder(), dec = new TextDecoder();
-  let mode = "dark", device = null, chr = null, liveTimer = null;
+  let mode = "blue", device = null, chr = null, liveTimer = null;
 
   function colors(name) {
     const [, bg, fg] = MODES.find(m => m[0] === name) || MODES[0];
@@ -274,8 +274,8 @@
   $("connect").onclick = connect;
 
   if (!navigator.bluetooth) { $("notice").style.display = "block"; $("connect").disabled = true; }
-  $("text").value = "i love being a woman <3";
-  mode = "pinkfont";
+  $("text").value = "NKG";
+  mode = "blue";
   render();
   document.fonts && document.fonts.ready.then(render);
 </script>
