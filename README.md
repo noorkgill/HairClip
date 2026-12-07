@@ -23,7 +23,7 @@ A wearable hair clip display built on the LilyGO T-Display (ESP32, 1.14" ST7789V
 
 Examples:
 ```
-pinkfont i love being a woman <3
+pinkfont i love you <3
 yellowfont miss u
 dark hello *star*
 blue
