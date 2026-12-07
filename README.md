@@ -1,4 +1,4 @@
-# HairClip
+# HairClip 
 
 a hair clip with a tiny screen that i can change from my phone 
 
