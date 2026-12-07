@@ -48,7 +48,7 @@ real emojis from the keyboard work for the ones i drew. if your app won't let yo
 
 the font is Italianno (free, SIL Open Font License). if the font file is missing it falls back to the pixel font.
 
-## for nerds
+## other notes
 
 built with PlatformIO, TFT_eSPI and NimBLE. made with help from Schematik.
 
