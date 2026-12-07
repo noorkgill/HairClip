@@ -1,37 +1,57 @@
-# HairClip 
+# HairClip
 
-A wearable hair clip display built on the LilyGO T-Display (ESP32, 1.14" ST7789V screen). Change the text, colors and emojis live from your phone over Bluetooth Low Energy using the free nRF Connect app. No custom app needed.
+a hair clip with a tiny screen that i can change from my phone 
 
-## Features
-- **Live text over BLE.** Write a message from your phone and the screen updates instantly.
-- **Cursive font.** Uses Italianno (SIL Open Font License) if `Italianno32.h` is present, otherwise falls back to the built-in pixel font.
-- **Auto scrolling.** Short messages sit centered. Long ones scroll smoothly.
-- **Color modes.** Background and text color themes, including TikTok-style "pinkfont" and "yellowfont".
-- **Pixel emojis.** Real UTF-8 emojis and text shortcodes are drawn as 8×8 pixel art.
-- **Remembers everything.** Text and mode are saved to flash and restored on power-up.
-- **Battery friendly.** 80 MHz CPU, 50% PWM backlight, screen sleep button, and redraws only when needed.
+it's a LilyGO T-Display (ESP32 with a 1.14" screen) running on a small LiPo battery. i send it text over bluetooth and it shows up on the clip right away, in cursive, with colors and little pixel emojis.
 
-## Hardware
-- LilyGO T-Display (original ESP32, 1.14" 135×240 ST7789V, CH9102F USB)
-- 3.7V LiPo battery (JST 1.25mm, **check polarity before plugging in**)
-- A hair clip and glue or a case
+## controlling it
 
-## Usage
-1. Flash the firmware (PlatformIO).
-2. Open **nRF Connect** on your phone and connect to **HairClip**.
-3. Open the custom service, tap the write arrow on the characteristic, set the format to **Text / UTF-8**, and send a message.
+easiest way is the web page: **https://noorkgill.github.io/HairClip/**
 
-Examples:
+on iPhone open it in **Bluefy** (Safari can't do bluetooth). on Android or a computer, Chrome works. hit connect, pick HairClip, type, send.
+
+you can also use **nRF Connect**: connect to HairClip, open the custom service, tap the write arrow, switch the format to Text (UTF-8), and send.
+
+## what you can send
+
+start a message with a style name if you want to change the look:
+
 ```
 pinkfont i love you <3
 yellowfont miss u
 dark hello *star*
 blue
 ```
-A message can start with a mode name. Sending only a mode name changes the color and keeps the current text. Reading the characteristic returns the current mode and text.
 
-### Modes
-`dark` (default), `pink`, `blue`, `green`, `purple`, `yellow`, `orange`, `white`, `pinkfont`, `yellowfont`
+just sending a style name changes the color and keeps the text.
 
-### Emoji shortcodes
-For phone apps that can't send emojis
+styles: `dark` (default), `pink`, `blue`, `green`, `purple`, `yellow`, `orange`, `white`, `pinkfont`, `yellowfont`
+
+short text stays centered, long text scrolls. whatever's on the clip gets saved, so it's still there after turning it off.
+
+## emojis
+
+real emojis from the keyboard work for the ones i drew. if your app won't let you type emojis, use these:
+
+`<3` 🖤 · `:heart eyes:` 😻 · `:pray:` 🙏 · `:celebrate:` 🎉 · `:heartface:` 🥰 · `*fir*` 🔥 · `b)` 😎 · `*pout*` 🥺 · `*star*` ⭐ · `:bot:` 🤖 · `*bigeyes*` 🫪 · `:tired:` 🥱 · `:drained:` 🫩 · `:happycat:` 😺 · `:hearthand:` 🫶
+
+## buttons
+
+- left button: next color
+- right button: screen on/off (bluetooth stays on so you can still change it)
+
+## what i used
+
+- LilyGO T-Display (original ESP32 version, not the S3)
+- 3.7V LiPo with a JST 1.25mm plug (check the red wire lines up with + before plugging in, some are backwards)
+- a flat-top hair clip, mounting tape and glue
+
+the font is Italianno (free, SIL Open Font License). if the font file is missing it falls back to the pixel font.
+
+## for nerds
+
+built with PlatformIO, TFT_eSPI and NimBLE. made with help from Schematik.
+
+- service: `443f8200-5594-4ccd-9965-99b9aa52e411`
+- characteristic (read/write): `443f8201-5594-4ccd-9965-99b9aa52e411`
+- messages up to 200 bytes
